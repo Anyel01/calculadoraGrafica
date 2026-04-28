@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Derivada — Del Límite a la Tangente</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Plotly para graficar -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.1/plotly.min.js"></script>
+  <!-- math.js para evaluar funciones -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ENCABEZADO -->
+  <header class="header">
+    <div class="header-tag">Cálculo Diferencial</div>
+    <h1 class="header-title">La Derivada como <em>Límite</em></h1>
+    <p class="header-sub">Observa cómo la recta secante se convierte en tangente cuando h → 0</p>
+  </header>
+
+  <main class="layout">
+
+    <!-- PANEL IZQUIERDO: controles -->
+    <aside class="panel-controls">
+
+      <section class="control-group">
+        <label for="funcInput" class="label-mono">f(x) =</label>
+        <input type="text" id="funcInput" class="func-input" value="x^2" spellcheck="false" 
+               aria-label="Ingrese una función matemática. Ejemplos: x^2, sin(x), sqrt(x)" 
+               placeholder="x^2" />
+        <button class="btn-graph" id="btnGraph" aria-label="Graficar la función ingresada">Graficar</button>
+        
+        <!-- Teclado Científico -->
+        <div class="scientific-keyboard">
+          <div class="keyboard-row">
+            <button class="key-num" data-insert="sin(">sin</button>
+            <button class="key-num" data-insert="cos(">cos</button>
+            <button class="key-num" data-insert="tan(">tan</button>
+            <button class="key-op" data-insert="sqrt(">√</button>
+          </div>
+          <div class="keyboard-row">
+            <button class="key-num" data-insert="log(">log</button>
+            <button class="key-num" data-insert="ln(">ln</button>
+            <button class="key-num" data-insert="abs(">|x|</button>
+            <button class="key-op" data-insert="^" title="Potencia">x^</button>
+          </div>
+          <div class="keyboard-row">
+            <button class="key-num" data-insert="(">&#40;</button>
+            <button class="key-num" data-insert=")">&#41;</button>
+            <button class="key-op" data-insert="*">×</button>
+            <button class="key-op" data-insert="/">÷</button>
+          </div>
+          <div class="keyboard-row">
+            <button class="key-num" data-insert="e">e</button>
+            <button class="key-num" data-insert="pi">π</button>
+            <button class="key-num" data-insert="x">x</button>
+            <button class="key-special" id="btnClear" title="Limpiar entrada">C</button>
+          </div>
+        </div>
+        
+        <div class="presets">
+          <span class="preset-label">Ejemplos:</span>
+          <button class="preset" data-fn="x^2">x²</button>
+          <button class="preset" data-fn="sin(x)">sin(x)</button>
+          <button class="preset" data-fn="x^3 - 2*x">x³−2x</button>
+          <button class="preset" data-fn="sqrt(x)">√x</button>
+          <button class="preset" data-fn="e^x">eˣ</button>
+        </div>
+      </section>
+
+      <section class="control-group">
+        <label for="x0Slider" class="label-mono">Punto x₀</label>
+        <div class="slider-row">
+          <input type="range" id="x0Slider" min="-4" max="4" step="0.1" value="1" class="slider" 
+                 aria-label="Punto x0 en la función (entre -4 y 4)" />
+          <span class="slider-val" id="x0Val" aria-live="polite">1.0</span>
+        </div>
+      </section>
+
+      <section class="control-group">
+        <label for="hSlider" class="label-mono">Δx = h</label>
+        <div class="slider-row">
+          <input type="range" id="hSlider" min="0.01" max="4" step="0.01" value="2" class="slider" 
+                 aria-label="Incremento h (entre 0.01 y 4)" />
+          <span class="slider-val" id="hVal" aria-live="polite">2.00</span>
+        </div>
+      </section>
+
+      <!-- Métricas en tiempo real -->
+      <section class="metrics" aria-live="polite" aria-label="Valores en tiempo real">
+        <div class="metric">
+          <span class="metric-label">h (Δx)</span>
+          <span class="metric-value" id="mH">2.0000</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Pendiente secante</span>
+          <span class="metric-value accent" id="mSlope">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Derivada exacta f′(x₀)</span>
+          <span class="metric-value gold" id="mDeriv">—</span>
+        </div>
+      </section>
+
+      <!-- Botones de animación -->
+      <div class="btn-group">
+        <button class="btn-main" id="btnAnimate" aria-label="Iniciar animación de reducción de h">▶ Ver proceso paso a paso</button>
+        <button class="btn-secondary" id="btnPause" disabled aria-label="Pausar la animación en curso">⏸ Pausar</button>
+        <button class="btn-secondary" id="btnReset" aria-label="Reiniciar los parámetros iniciales">↺ Reiniciar</button>
+      </div>
+
+    </aside>
+
+    <!-- PANEL DERECHO: gráfica + explicación -->
+    <div class="panel-main" role="main" aria-label="Visualización de la derivada">
+
+      <!-- Gráfica -->
+      <div id="plot" class="plot-container" role="img" aria-label="Gráfica interactiva de la función y su derivada"></div>
+
+      <!-- Caja de explicación dinámica -->
+      <div class="explanation-box">
+        <div class="explanation-icon" id="expIcon">📐</div>
+        <div class="explanation-text" id="expText">
+          Ingresa una función y selecciona un punto x₀ para comenzar la exploración.
+        </div>
+      </div>
+
+      <!-- Fórmula del límite -->
+      <div class="formula-strip">
+        <div class="formula-item">
+          <span class="formula-label">Pendiente secante</span>
+          <div class="formula-math">m = <span class="frac"><span class="num">f(x₀ + h) − f(x₀)</span><span class="den">h</span></span></div>
+        </div>
+        <div class="formula-arrow">⟶</div>
+        <div class="formula-item">
+          <span class="formula-label">Derivada (límite)</span>
+          <div class="formula-math">f′(x₀) = <span class="limit">lím<sub>h→0</sub></span> <span class="frac"><span class="num">f(x₀ + h) − f(x₀)</span><span class="den">h</span></span></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
